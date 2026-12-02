@@ -1,22 +1,279 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:WebhookTester.App.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="WebhookTester.App.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="WebhookTester.App">
+        x:DataType="vm:MainWindowViewModel"
+        Title="Webhook Tester"
+        Width="1040" Height="760"
+        MinWidth="720" MinHeight="420">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <Window.Styles>
+        <Style Selector=":is(TextBlock).mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+        </Style>
+        <Style Selector="TextBox.mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+        </Style>
+        <Style Selector=":is(TextBlock).note">
+            <Setter Property="Foreground" Value="#8A8A8A" />
+        </Style>
+        <Style Selector=":is(TextBlock).label">
+            <Setter Property="Foreground" Value="#8A8A8A" />
+        </Style>
+        <Style Selector=":is(TextBlock).warning">
+            <Setter Property="Foreground" Value="#C98A00" />
+        </Style>
+        <Style Selector=":is(TextBlock).error">
+            <Setter Property="Foreground" Value="#D64545" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.entry">
+            <Setter Property="BorderBrush" Value="#40808080" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="Border.code">
+            <Setter Property="Background" Value="#14808080" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Background" Value="#2E7DD6" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="5,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+    </Window.Styles>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <Window.Resources>
+        <!-- A name and its value, both selectable. Used for query parameters, headers, and form fields. -->
+        <DataTemplate x:Key="NameValueTemplate" x:DataType="vm:NameValue">
+            <Grid ColumnDefinitions="230,*" ColumnSpacing="8" Margin="0,1">
+                <SelectableTextBlock Classes="mono label" Text="{Binding Name}" TextWrapping="Wrap" />
+                <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
 
+        <!-- A body: an optional note, then either name and value pairs or text. Text only, never rendered. -->
+        <DataTemplate x:Key="BodyTemplate" x:DataType="vm:BodyDisplay">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="note" Text="{Binding Note}" TextWrapping="Wrap"
+                           IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource NameValueTemplate}"
+                              IsVisible="{Binding Fields, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Border Classes="code" IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
+                        <SelectableTextBlock Classes="mono" Text="{Binding Text}" />
+                    </ScrollViewer>
+                </Border>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+
+        <StackPanel DockPanel.Dock="Top" Spacing="10">
+
+            <!-- Tunnel bar: status, public URL, copy -->
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Panel Width="12" Height="12" VerticalAlignment="Center">
+                    <Ellipse Fill="#2E9E5B" IsVisible="{Binding IsConnected}" />
+                    <Ellipse Fill="#D9A300" IsVisible="{Binding IsWorking}" />
+                    <Ellipse Fill="#D64545" IsVisible="{Binding IsDown}" />
+                </Panel>
+                <TextBlock Grid.Column="1" Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <SelectableTextBlock Grid.Column="2" Classes="mono" FontSize="15" Text="{Binding PublicUrl}"
+                                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="3" Classes="accent" MinWidth="76" HorizontalContentAlignment="Center"
+                        Content="{Binding CopyLabel}" Command="{Binding CopyUrlCommand}"
+                        ToolTip.Tip="Copy the public URL" />
+                <Button Grid.Column="4" Content="{Binding RestartLabel}" Command="{Binding RestartTunnelCommand}"
+                        ToolTip.Tip="Stop cloudflared and start it again. The URL will change." />
+                <Button Grid.Column="5" Content="About" Command="{Binding ShowAboutCommand}" />
+            </Grid>
+
+            <SelectableTextBlock Classes="note mono" Text="{Binding LocalUrl, StringFormat='Local address: {0}'}"
+                                 IsVisible="{Binding LocalUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <TextBlock Classes="warning" Text="{Binding UrlChangedNotice}"
+                       IsVisible="{Binding UrlChangedNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <Border Classes="code" IsVisible="{Binding TunnelMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Auto">
+                    <SelectableTextBlock Classes="mono" Text="{Binding TunnelMessage}" />
+                </ScrollViewer>
+            </Border>
+
+            <!-- The fixed response sent to every sender -->
+            <Grid ColumnDefinitions="100,Auto,*" ColumnSpacing="8">
+                <TextBlock Text="Respond with" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" Width="120" IsEditable="True"
+                          ItemsSource="{Binding Response.CommonCodes}"
+                          Text="{Binding Response.StatusCodeText, Mode=TwoWay}"
+                          ToolTip.Tip="Status code sent back to the webhook sender (200 to 599)" />
+                <TextBlock Grid.Column="2" Classes="error" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="{Binding Response.StatusCodeError}" />
+            </Grid>
+
+            <Expander Header="{Binding Response.BodyHeader}" HorizontalAlignment="Stretch"
+                      IsExpanded="{Binding Response.IsBodyExpanded, Mode=TwoWay}">
+                <StackPanel Spacing="4">
+                    <TextBox Classes="mono" Height="120" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                             Text="{Binding Response.Body, Mode=TwoWay}"
+                             PlaceholderText="JSON to send back. Leave empty to send no body." />
+                    <TextBlock Classes="warning" Text="{Binding Response.BodyWarning}"
+                               IsVisible="{Binding Response.BodyWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="note" Text="{Binding Response.BodyNote}"
+                               IsVisible="{Binding Response.BodyNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+            </Expander>
+
+            <!-- Where the Forward buttons send a captured request -->
+            <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Forward to" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Classes="mono" Text="{Binding ForwardTargetText, Mode=TwoWay}"
+                         PlaceholderText="http://localhost:8123"
+                         ToolTip.Tip="A local address. Use the Forward button on a request to send it here." />
+                <TextBlock Grid.Column="2" Classes="error" VerticalAlignment="Center"
+                           Text="Enter an http or https address."
+                           IsVisible="{Binding HasForwardTargetError}" />
+            </Grid>
+
+            <!-- List actions -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
+                <Button MinWidth="120" HorizontalContentAlignment="Center"
+                        Content="{Binding ListeningLabel}" Command="{Binding ToggleListeningCommand}" />
+                <Button Grid.Column="1" MinWidth="104" HorizontalContentAlignment="Center"
+                        Content="{Binding ToggleAllLabel}" Command="{Binding ToggleAllCommand}" />
+                <Button Grid.Column="2" Content="Clear all" Command="{Binding ClearAllCommand}" />
+                <Button Grid.Column="3" Content="Save all..." Command="{Binding SaveAllCommand}" />
+                <TextBlock Grid.Column="4" Classes="warning" VerticalAlignment="Center" Text="{Binding PausedText}" />
+                <TextBlock Grid.Column="5" VerticalAlignment="Center" Text="{Binding CountText}" />
+            </Grid>
+
+            <Separator Margin="0,0,0,4" />
+        </StackPanel>
+
+        <TextBlock DockPanel.Dock="Bottom" Classes="note" Margin="0,6,0,0" Text="{Binding DroppedNotice}"
+                   IsVisible="{Binding DroppedNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Panel>
+            <TextBlock Classes="note" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Text="Waiting for requests. Send a webhook to the URL above."
+                       IsVisible="{Binding !Requests.Count}" />
+
+            <!-- Captured requests, newest first -->
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Requests}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RequestItemViewModel">
+                            <Border Classes="entry">
+                                <StackPanel>
+
+                                    <!-- Collapsed row -->
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Button Classes="row" Command="{Binding ToggleExpandedCommand}">
+                                            <Grid ColumnDefinitions="14,40,104,72,*,Auto,Auto,Auto" ColumnSpacing="10">
+                                                <TextBlock Text="&#x25B8;" VerticalAlignment="Center" IsVisible="{Binding !IsExpanded}" />
+                                                <TextBlock Text="&#x25BE;" VerticalAlignment="Center" IsVisible="{Binding IsExpanded}" />
+                                                <Border Grid.Column="1" Classes="badge" IsVisible="{Binding IsNew}">
+                                                    <TextBlock Text="NEW" FontSize="10" FontWeight="Bold" Foreground="White" />
+                                                </Border>
+                                                <TextBlock Grid.Column="2" Classes="mono" VerticalAlignment="Center" Text="{Binding TimeText}" />
+                                                <TextBlock Grid.Column="3" Classes="mono" VerticalAlignment="Center" FontWeight="Bold" Text="{Binding Method}" />
+                                                <TextBlock Grid.Column="4" Classes="mono" VerticalAlignment="Center" Text="{Binding Target}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="5" Classes="note" VerticalAlignment="Center" Text="{Binding ContentTypeText}" />
+                                                <TextBlock Grid.Column="6" Classes="note" VerticalAlignment="Center" Text="{Binding SizeText}" />
+                                                <TextBlock Grid.Column="7" Classes="mono" VerticalAlignment="Center" Text="{Binding ReplyText}" />
+                                            </Grid>
+                                        </Button>
+                                        <Button Grid.Column="1" Margin="4,0,8,0" VerticalAlignment="Center"
+                                                Content="Forward" Command="{Binding ForwardCommand}"
+                                                ToolTip.Tip="Send this request to the Forward to address" />
+                                    </Grid>
+
+                                    <!-- Result of the latest forward, shown even while collapsed -->
+                                    <SelectableTextBlock Margin="34,0,12,8" TextWrapping="Wrap"
+                                                         Classes="mono" Classes.error="{Binding ForwardFailed}"
+                                                         Text="{Binding ForwardSummary}"
+                                                         IsVisible="{Binding ForwardSummary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                                    <!-- Expanded content -->
+                                    <StackPanel Margin="34,0,12,12" Spacing="10" IsVisible="{Binding IsExpanded}">
+
+                                        <TextBlock Classes="section" Text="Parsed" />
+
+                                        <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4">
+                                            <TextBlock Classes="label" Text="Method" />
+                                            <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Method}" />
+                                            <TextBlock Grid.Row="1" Classes="label" Text="Path" />
+                                            <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="mono" TextWrapping="Wrap" Text="{Binding Request.Path}" />
+                                            <TextBlock Grid.Row="2" Classes="label" Text="From" />
+                                            <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="mono" Text="{Binding Details.Sender}" />
+                                            <TextBlock Grid.Row="3" Classes="label" Text="Replied" />
+                                            <SelectableTextBlock Grid.Row="3" Grid.Column="1" Classes="mono" TextWrapping="Wrap" Text="{Binding Details.Reply}" />
+                                        </Grid>
+
+                                        <StackPanel Spacing="2" IsVisible="{Binding Details.HasQuery, FallbackValue=False}">
+                                            <TextBlock Classes="label" Text="Query" />
+                                            <ItemsControl ItemsSource="{Binding Details.Query}" ItemTemplate="{StaticResource NameValueTemplate}" />
+                                        </StackPanel>
+
+                                        <Expander Header="{Binding Details.HeadersTitle}" IsExpanded="True" HorizontalAlignment="Stretch">
+                                            <ItemsControl ItemsSource="{Binding Details.Headers}" ItemTemplate="{StaticResource NameValueTemplate}" />
+                                        </Expander>
+
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="label" Text="Body" />
+                                            <ContentControl Content="{Binding Details.Body}" ContentTemplate="{StaticResource BodyTemplate}" />
+                                        </StackPanel>
+
+                                        <Expander Header="Raw" HorizontalAlignment="Stretch" IsExpanded="{Binding IsRawExpanded, Mode=TwoWay}">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="note" TextWrapping="Wrap" Text="{Binding RawNote}" />
+                                                <Border Classes="code">
+                                                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
+                                                        <SelectableTextBlock Classes="mono" Text="{Binding Details.RawText}" />
+                                                    </ScrollViewer>
+                                                </Border>
+                                            </StackPanel>
+                                        </Expander>
+
+                                        <StackPanel Spacing="6" IsVisible="{Binding ForwardDetails, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <TextBlock Classes="section" Text="Forwarded response" />
+                                            <Expander Header="{Binding ForwardDetails.HeadersTitle}" HorizontalAlignment="Stretch">
+                                                <ItemsControl ItemsSource="{Binding ForwardDetails.Headers}" ItemTemplate="{StaticResource NameValueTemplate}" />
+                                            </Expander>
+                                            <ContentControl Content="{Binding ForwardDetails.Body}" ContentTemplate="{StaticResource BodyTemplate}" />
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="Copy raw" Command="{Binding CopyRawCommand}" />
+                                            <Button Content="Save..." Command="{Binding SaveCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
 </Window>
