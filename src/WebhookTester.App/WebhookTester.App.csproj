@@ -26,4 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WebhookTester.Core\WebhookTester.Core.csproj" />
   </ItemGroup>
+
+  <!-- Downloads, verifies, and embeds the pinned cloudflared. -->
+  <Import Project="..\..\build\Cloudflared.targets" />
 </Project>

@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    The cloudflared release bundled inside the app.
+
+    To update: change the version, then replace both checksums with the values published
+    in the release notes at https://github.com/cloudflare/cloudflared/releases/tag/<version>
+    and delete artifacts/cloudflared so the new binaries are downloaded on the next build.
+  -->
+  <PropertyGroup>
+    <CloudflaredVersion>2026.11.2</CloudflaredVersion>
+
+    <!-- SHA-256 of cloudflared-windows-amd64.exe. -->
+    <CloudflaredSha256WinX64>555b46c85582461d189cac30d14ad05480d612613801be9f110b8ce08c5b2113</CloudflaredSha256WinX64>
+
+    <!--
+      SHA-256 of the cloudflared file inside cloudflared-darwin-arm64.tgz. The release notes
+      list this value against the archive name, but it is the checksum of the file inside.
+    -->
+    <CloudflaredSha256OsxArm64>8654fbdc9057f3e13e95f7892f417f8643113bee1b91ee2388fd0acb05210d55</CloudflaredSha256OsxArm64>
+  </PropertyGroup>
+</Project>

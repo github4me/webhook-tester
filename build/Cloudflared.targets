@@ -1,0 +1,59 @@
+<Project>
+  <!--
+    Downloads the pinned cloudflared for the target platform, checks its SHA-256, and
+    embeds it in the app as the resource "cloudflared.bin". The binary is kept under
+    artifacts/, which is not committed.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Cloudflared.props" />
+
+  <PropertyGroup>
+    <CloudflaredRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</CloudflaredRid>
+    <CloudflaredRid Condition="'$(CloudflaredRid)' == ''">$(NETCoreSdkRuntimeIdentifier)</CloudflaredRid>
+    <CloudflaredDir>$(MSBuildThisFileDirectory)../artifacts/cloudflared/$(CloudflaredVersion)/$(CloudflaredRid)/</CloudflaredDir>
+    <CloudflaredBaseUrl>https://github.com/cloudflare/cloudflared/releases/download/$(CloudflaredVersion)/</CloudflaredBaseUrl>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CloudflaredRid)' == 'win-x64'">
+    <CloudflaredAsset>cloudflared-windows-amd64.exe</CloudflaredAsset>
+    <CloudflaredDownloadName>cloudflared.exe</CloudflaredDownloadName>
+    <CloudflaredExecutable>$(CloudflaredDir)cloudflared.exe</CloudflaredExecutable>
+    <CloudflaredSha256>$(CloudflaredSha256WinX64)</CloudflaredSha256>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CloudflaredRid)' == 'osx-arm64'">
+    <CloudflaredAsset>cloudflared-darwin-arm64.tgz</CloudflaredAsset>
+    <CloudflaredDownloadName>cloudflared-darwin-arm64.tgz</CloudflaredDownloadName>
+    <CloudflaredExecutable>$(CloudflaredDir)extracted/cloudflared</CloudflaredExecutable>
+    <CloudflaredSha256>$(CloudflaredSha256OsxArm64)</CloudflaredSha256>
+    <CloudflaredIsArchive>true</CloudflaredIsArchive>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="CloudflaredVersion" Value="$(CloudflaredVersion)" />
+  </ItemGroup>
+
+  <Target Name="EmbedCloudflared" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(CloudflaredAsset)' == ''"
+           Text="cloudflared is bundled only for win-x64 and osx-arm64. The runtime identifier '$(CloudflaredRid)' is not supported." />
+
+    <DownloadFile Condition="!Exists('$(CloudflaredDir)$(CloudflaredDownloadName)')"
+                  SourceUrl="$(CloudflaredBaseUrl)$(CloudflaredAsset)"
+                  DestinationFolder="$(CloudflaredDir)"
+                  DestinationFileName="$(CloudflaredDownloadName)"
+                  Retries="2" />
+
+    <MakeDir Condition="'$(CloudflaredIsArchive)' == 'true'" Directories="$(CloudflaredDir)extracted" />
+
+    <!-- Relative paths, because some tar builds read "C:" as a remote host name. -->
+    <Exec Condition="'$(CloudflaredIsArchive)' == 'true' And !Exists('$(CloudflaredExecutable)')"
+          WorkingDirectory="$(CloudflaredDir)"
+          Command="tar -xzf $(CloudflaredDownloadName) -C extracted" />
+
+    <!-- If this fails after an interrupted download, delete artifacts/cloudflared and build again. -->
+    <VerifyFileHash File="$(CloudflaredExecutable)" Algorithm="SHA256" Hash="$(CloudflaredSha256)" />
+
+    <ItemGroup>
+      <EmbeddedResource Include="$(CloudflaredExecutable)" LogicalName="cloudflared.bin" />
+    </ItemGroup>
+  </Target>
+</Project>
