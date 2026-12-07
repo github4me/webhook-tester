@@ -7,7 +7,8 @@ namespace WebhookTester.Core.Forwarding;
 
 /// <summary>
 /// Sends a captured request on to an address the user chose, usually a service on this
-/// machine, and reports what came back. Used only when the user clicks Forward.
+/// machine, and reports what came back. Used when the user clicks Forward on a request,
+/// and for every incoming request while Auto forward is on.
 /// </summary>
 public sealed class RequestForwarder : IDisposable
 {

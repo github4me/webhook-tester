@@ -138,15 +138,21 @@
                 </StackPanel>
             </Expander>
 
-            <!-- Where the Forward buttons send a captured request -->
-            <Grid ColumnDefinitions="100,*,Auto" ColumnSpacing="8">
+            <!-- Where the Forward buttons send a captured request, and the switch that forwards every request on arrival -->
+            <Grid ColumnDefinitions="100,*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock Text="Forward to" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Classes="mono" Text="{Binding ForwardTargetText, Mode=TwoWay}"
                          PlaceholderText="http://localhost:8123"
-                         ToolTip.Tip="A local address. Use the Forward button on a request to send it here." />
+                         ToolTip.Tip="A local address. Use the Forward button on a request to send it here, or turn on Auto forward to send every request." />
                 <TextBlock Grid.Column="2" Classes="error" VerticalAlignment="Center"
-                           Text="Enter an http or https address."
-                           IsVisible="{Binding HasForwardTargetError}" />
+                           Text="{Binding ForwardTargetError}"
+                           IsVisible="{Binding ForwardTargetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ToggleButton Grid.Column="3" MinWidth="140" HorizontalContentAlignment="Center"
+                              Content="{Binding AutoForwardLabel}"
+                              IsChecked="{Binding IsAutoForwardOn, Mode=TwoWay}"
+                              IsEnabled="{Binding CanAutoForward}"
+                              ToolTip.ShowOnDisabled="True"
+                              ToolTip.Tip="While on, every incoming request is sent to the Forward to address as it arrives. Enter an address first." />
             </Grid>
 
             <!-- List actions -->

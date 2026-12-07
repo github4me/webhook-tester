@@ -95,8 +95,20 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     public partial string ForwardTargetText { get; set; } = string.Empty;
 
+    /// <summary>Why the Forward to address cannot be used as typed, or null when there is nothing to say.</summary>
     [ObservableProperty]
-    public partial bool HasForwardTargetError { get; set; }
+    public partial string? ForwardTargetError { get; set; }
+
+    /// <summary>True when the Forward to address can take every incoming request.</summary>
+    [ObservableProperty]
+    public partial bool CanAutoForward { get; set; }
+
+    /// <summary>While on, each request is forwarded as soon as it is captured.</summary>
+    [ObservableProperty]
+    public partial bool IsAutoForwardOn { get; set; }
+
+    [ObservableProperty]
+    public partial string AutoForwardLabel { get; set; } = "Auto forward: off";
 
     [ObservableProperty]
     public partial string ToggleAllLabel { get; set; } = "Expand all";
@@ -153,18 +165,52 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    partial void OnForwardTargetTextChanged(string value)
+    partial void OnForwardTargetTextChanged(string value) => RefreshForwardTarget();
+
+    // The app's own addresses decide whether auto forward would loop, so they are checked again when they change.
+    partial void OnPublicUrlChanged(string? value) => RefreshForwardTarget();
+
+    partial void OnLocalUrlChanged(string? value) => RefreshForwardTarget();
+
+    partial void OnIsAutoForwardOnChanged(bool value) =>
+        AutoForwardLabel = value ? "Auto forward: on" : "Auto forward: off";
+
+    private void RefreshForwardTarget()
     {
-        var text = value?.Trim() ?? string.Empty;
+        var text = ForwardTargetText?.Trim() ?? string.Empty;
         var valid = RequestForwarder.TryParseTarget(text, out var target);
+        var isThisApp = valid && TargetIsThisApp(target!);
 
         ForwardTarget = valid ? target : null;
-        HasForwardTargetError = text.Length > 0 && !valid;
+        ForwardTargetError = text.Length > 0 && !valid
+            ? "Enter an http or https address."
+            : isThisApp ? "This is the app's own address. Auto forward is unavailable." : null;
+
+        CanAutoForward = valid && !isThisApp;
+        if (!CanAutoForward)
+        {
+            IsAutoForwardOn = false;
+        }
 
         foreach (var request in Requests)
         {
             request.RefreshCanForward();
         }
+    }
+
+    /// <summary>
+    /// Forwarding every request to the app's own listener or public URL would capture each
+    /// forward as a new request and forward that too, without end.
+    /// </summary>
+    private bool TargetIsThisApp(Uri target)
+    {
+        if (LocalUrl is not null && target.IsLoopback && target.Port == _listener.Port)
+        {
+            return true;
+        }
+
+        return Uri.TryCreate(PublicUrl, UriKind.Absolute, out var publicUri)
+            && string.Equals(target.Host, publicUri.Host, StringComparison.OrdinalIgnoreCase);
     }
 
     [RelayCommand(CanExecute = nameof(CanCopyUrl))]
@@ -341,7 +387,8 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         var evicted = _log.Add(request);
-        Requests.Insert(0, new RequestItemViewModel(request, this));
+        var item = new RequestItemViewModel(request, this);
+        Requests.Insert(0, item);
 
         // Evicted requests are the oldest, so they sit at the end of the newest-first list.
         foreach (var old in evicted)
@@ -359,6 +406,12 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         RefreshListState();
+
+        // The sender already has its reply, so the forward result only shows in the entry.
+        if (IsAutoForwardOn && item.ForwardCommand.CanExecute(null))
+        {
+            item.ForwardCommand.Execute(null);
+        }
     }
 
     private void RefreshListState()

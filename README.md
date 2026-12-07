@@ -16,7 +16,7 @@ The `cloudflared` program is bundled inside the app.
 - Formats JSON bodies, shows form posts as name and value pairs, and reports binary bodies by size.
 - **Respond with:** choose the status code (200 to 599) and an optional JSON body sent back to every sender.
 - **Pause listening / Start listening:** while paused, senders get `503` and nothing is recorded. The URL stays the same.
-- **Forward to:** enter a local address such as `http://localhost:8123`, then click **Forward** on any request to send it there and see what comes back.
+- **Forward to:** enter a local address such as `http://localhost:8123`, then click **Forward** on any request to send it there and see what comes back. Turn on **Auto forward** at the end of the row to send every incoming request there as it arrives.
 - **Expand all / Collapse all**, **Clear all**, and **Save** (one request) or **Save all** to a JSON file.
 
 ## Run it
@@ -77,7 +77,7 @@ is cross-platform, but treat the Mac build as untried until someone runs it.
 - **Header order** is the order the listener delivers, not necessarily the order the sender wrote. Cloudflare adds its own headers (`Cf-Ray`, `Cf-Connecting-Ip`, and others).
 - **The Raw section is rebuilt** from what the listener received. It is not a byte-for-byte copy of what was on the wire.
 - **Limits:** request bodies over 10 MB are refused with `413`. The list keeps the most recent 1,000 requests or 200 MB of bodies. Only the first 256 KB of a body is shown in the window; Copy raw and Save include all of it.
-- **Forwarding** is manual and does not change what the original sender received. For `https` addresses on this machine the certificate is not checked. Forwarded requests add an `Accept-Encoding` header so compressed responses can be unpacked for display. A forward gives up after 30 seconds.
+- **Forwarding** is manual unless **Auto forward** is on, and never changes what the original sender received. Auto forward starts off on every launch, sends requests as they arrive without waiting for earlier ones to finish, and is unavailable when the address is the app's own URL. For `https` addresses on this machine the certificate is not checked. Forwarded requests add an `Accept-Encoding` header so compressed responses can be unpacked for display. A forward gives up after 30 seconds.
 - **A cloudflared config file blocks quick tunnels.** If `config.yml` or `config.yaml` exists in `~/.cloudflared`, the app reports it. Rename or move the file.
 - **Reconnecting** means the network dropped and cloudflared is retrying with the same URL. This state was confirmed from cloudflared's source, not by cutting a real connection.
 - There are no automated tests in this repository.
