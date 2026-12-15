@@ -93,6 +93,9 @@ sent straight to the local address are captured too.
   body) and a **Raw** section.
 - JSON bodies are formatted, form posts are shown as name and value pairs, and binary
   bodies are reported by size.
+- Long lines in the body and **Raw** boxes wrap, so a one-line body can be read and
+  selected without scrolling sideways. Copying a selection adds no line breaks where the
+  text wraps.
 
 ### List actions
 

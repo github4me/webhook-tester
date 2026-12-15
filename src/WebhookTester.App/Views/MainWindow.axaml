@@ -40,6 +40,16 @@
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="8" />
         </Style>
+        <!--
+          Text in a code box wraps instead of scrolling sideways. A horizontal scroll bar sits on
+          top of the last line, so a one-line body could hardly be selected. Wrapping only changes
+          the display: copied text keeps its own lines. The right margin keeps the vertical scroll
+          bar off the text.
+        -->
+        <Style Selector="SelectableTextBlock.codetext">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,14,0" />
+        </Style>
         <Style Selector="Border.badge">
             <Setter Property="Background" Value="#2E7DD6" />
             <Setter Property="CornerRadius" Value="3" />
@@ -72,8 +82,8 @@
                 <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource NameValueTemplate}"
                               IsVisible="{Binding Fields, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <Border Classes="code" IsVisible="{Binding Text, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
-                        <SelectableTextBlock Classes="mono" Text="{Binding Text}" />
+                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                        <SelectableTextBlock Classes="mono codetext" Text="{Binding Text}" />
                     </ScrollViewer>
                 </Border>
             </StackPanel>
@@ -253,8 +263,8 @@
                                             <StackPanel Spacing="4">
                                                 <TextBlock Classes="note" TextWrapping="Wrap" Text="{Binding RawNote}" />
                                                 <Border Classes="code">
-                                                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Auto">
-                                                        <SelectableTextBlock Classes="mono" Text="{Binding Details.RawText}" />
+                                                    <ScrollViewer MaxHeight="360" HorizontalScrollBarVisibility="Disabled">
+                                                        <SelectableTextBlock Classes="mono codetext" Text="{Binding Details.RawText}" />
                                                     </ScrollViewer>
                                                 </Border>
                                             </StackPanel>
