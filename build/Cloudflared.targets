@@ -28,13 +28,21 @@
     <CloudflaredIsArchive>true</CloudflaredIsArchive>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(CloudflaredRid)' == 'osx-x64'">
+    <CloudflaredAsset>cloudflared-darwin-amd64.tgz</CloudflaredAsset>
+    <CloudflaredDownloadName>cloudflared-darwin-amd64.tgz</CloudflaredDownloadName>
+    <CloudflaredExecutable>$(CloudflaredDir)extracted/cloudflared</CloudflaredExecutable>
+    <CloudflaredSha256>$(CloudflaredSha256OsxX64)</CloudflaredSha256>
+    <CloudflaredIsArchive>true</CloudflaredIsArchive>
+  </PropertyGroup>
+
   <ItemGroup>
     <AssemblyMetadata Include="CloudflaredVersion" Value="$(CloudflaredVersion)" />
   </ItemGroup>
 
   <Target Name="EmbedCloudflared" BeforeTargets="BeforeBuild">
     <Error Condition="'$(CloudflaredAsset)' == ''"
-           Text="cloudflared is bundled only for win-x64 and osx-arm64. The runtime identifier '$(CloudflaredRid)' is not supported." />
+           Text="cloudflared is bundled only for win-x64, osx-arm64 and osx-x64. The runtime identifier '$(CloudflaredRid)' is not supported." />
 
     <DownloadFile Condition="!Exists('$(CloudflaredDir)$(CloudflaredDownloadName)')"
                   SourceUrl="$(CloudflaredBaseUrl)$(CloudflaredAsset)"

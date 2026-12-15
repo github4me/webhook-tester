@@ -17,5 +17,8 @@
       list this value against the archive name, but it is the checksum of the file inside.
     -->
     <CloudflaredSha256OsxArm64>8654fbdc9057f3e13e95f7892f417f8643113bee1b91ee2388fd0acb05210d55</CloudflaredSha256OsxArm64>
+
+    <!-- SHA-256 of the cloudflared file inside cloudflared-darwin-amd64.tgz (Intel Mac). -->
+    <CloudflaredSha256OsxX64>870dc2094f98befdd993c455234562be4eee51f8fca6e2e356df4579fa7e6766</CloudflaredSha256OsxX64>
   </PropertyGroup>
 </Project>
