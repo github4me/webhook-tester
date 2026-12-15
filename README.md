@@ -122,7 +122,10 @@ What to expect:
   not the reply from the forward address.
 - **The method, path, query, headers, and body are kept.** The request path is added
   after any path in the address: `http://localhost:8123/api` plus a request to
-  `/hook?x=1` is sent to `http://localhost:8123/api/hook?x=1`.
+  `/hook?x=1` is sent to `http://localhost:8123/api/hook?x=1`. A request to the root
+  adds nothing, so it reaches the address exactly as typed: `http://localhost:8123/api/hook`
+  plus a request to `/` is sent to `http://localhost:8123/api/hook`, with no `/` added at
+  the end. A slash the sender put at the end of its own path is kept.
 - **Some headers change.** Connection-level headers such as `Connection` and
   `Transfer-Encoding` are dropped. `Host` becomes the forward address, and the original
   host is sent as `X-Forwarded-Host`. An `Accept-Encoding` header is added so compressed

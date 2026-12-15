@@ -57,9 +57,17 @@ public sealed class RequestForwarder : IDisposable
     /// <summary>
     /// Joins the target with the captured path and query. A path on the target is kept as a
     /// prefix: <c>http://localhost:8123/api</c> plus <c>/hook</c> gives <c>/api/hook</c>.
+    /// A request to the root adds nothing, so a target that names an endpoint is hit exactly:
+    /// <c>http://localhost:8123/api/hook</c> plus <c>/</c> gives <c>/api/hook</c>, not <c>/api/hook/</c>,
+    /// which a strict endpoint would refuse.
     /// </summary>
     public static Uri BuildTargetUrl(Uri target, string path, string queryString)
     {
+        if (path is "" or "/")
+        {
+            return new Uri(target.GetLeftPart(UriPartial.Authority) + target.AbsolutePath + queryString);
+        }
+
         var prefix = target.AbsolutePath.TrimEnd('/');
         var suffix = path.StartsWith('/') ? path : "/" + path;
         return new Uri(target.GetLeftPart(UriPartial.Authority) + prefix + suffix + queryString);
