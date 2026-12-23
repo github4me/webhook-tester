@@ -93,6 +93,9 @@ sent straight to the local address are captured too.
   body) and a **Raw** section.
 - JSON bodies are formatted, form posts are shown as name and value pairs, and binary
   bodies are reported by size.
+- Long lines in the body and **Raw** boxes wrap, so a one-line body can be read and
+  selected without scrolling sideways. Copying a selection adds no line breaks where the
+  text wraps.
 
 ### List actions
 
@@ -122,7 +125,10 @@ What to expect:
   not the reply from the forward address.
 - **The method, path, query, headers, and body are kept.** The request path is added
   after any path in the address: `http://localhost:8123/api` plus a request to
-  `/hook?x=1` is sent to `http://localhost:8123/api/hook?x=1`.
+  `/hook?x=1` is sent to `http://localhost:8123/api/hook?x=1`. A request to the root
+  adds nothing, so it reaches the address exactly as typed: `http://localhost:8123/api/hook`
+  plus a request to `/` is sent to `http://localhost:8123/api/hook`, with no `/` added at
+  the end. A slash the sender put at the end of its own path is kept.
 - **Some headers change.** Connection-level headers such as `Connection` and
   `Transfer-Encoding` are dropped. `Host` becomes the forward address, and the original
   host is sent as `X-Forwarded-Host`. An `Accept-Encoding` header is added so compressed
